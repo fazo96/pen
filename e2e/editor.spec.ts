@@ -21,6 +21,31 @@ async function makeEntry(page: Page, id: string, title: string) {
   return ((await res.json()) as { id: string }).id;
 }
 
+test("plain paste splices prose but keeps Markdown blocks", async ({ page, request }) => {
+  const id = await makeBook(request, uniqueId("paste"), "One three.");
+  await openBook(page, id);
+  const prose = page.locator("main .ProseMirror");
+  await prose.locator("p").first().click();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("End");
+  for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowLeft");
+  const paste = (text: string) => prose.evaluate((el, text) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", text);
+    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
+  }, text);
+  await paste("two ");
+  await expect(prose.locator("p").first()).toHaveText("One two three.");
+  await page.keyboard.press("End");
+  await paste("## Chapter One\n\n- Rain\n\n2. Wind\n\n> Storm\n\n---");
+  await expect(prose.locator("h2")).toHaveText("Chapter One");
+  await expect(prose.locator("ul li")).toHaveText("Rain");
+  await expect(prose.locator("ol li")).toHaveText("Wind");
+  await expect(prose.locator("blockquote")).toHaveText("Storm");
+  await expect(prose.locator("hr")).toBeVisible();
+  await expect.poll(async () => (await (await request.get(`/api/docs/${id}`)).json()).content).toContain("One two three.\n\n## Chapter One");
+});
+
 test("find and replace in the manuscript", async ({ page, request }) => {
   const id = await makeBook(request, uniqueId("find"), "The rain fell. The Rain stopped.\n\nRain again, at last.");
   await openBook(page, id);

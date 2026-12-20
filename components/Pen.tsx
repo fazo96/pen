@@ -945,6 +945,7 @@ export default function Pen({
           projectId={projectId}
           open={constructOpen}
           onClose={closeConstruct}
+          editor={toolEditor}
           getContext={constructContext}
           beforeSend={beforeConstruct}
           onCodexChange={onCodexChange}

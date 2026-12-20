@@ -6,6 +6,7 @@ import { AGENT_NAMES, type AgentId, DEFAULT_AGENT } from "./agentInfo";
 
 export { type AgentId, isAgentId } from "./agentInfo";
 import { aiSwitchedOff, claudeFound, piFound } from "./detect";
+import { codexFile } from "./codex";
 
 // The ACP agents Construct can run on. Each one is launched with every
 // built-in tool switched off, so the only things it can touch are pen's own
@@ -85,6 +86,7 @@ export const AGENTS = {
         PEN_PI: PI,
         PEN_SYSTEM_PROMPT: systemPrompt,
         PEN_PI_TOOLS: "",
+        PEN_CODEX_FILE: codexFile,
       };
       if (mcp) {
         const config = path.join(cwd, ".pen-mcp.json");

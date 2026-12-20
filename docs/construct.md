@@ -38,11 +38,19 @@ A Codex entry with the id `agents` (`AGENTS_ENTRY`; one titled AGENTS gets it) i
 
 ## Chats
 
+Above the input, **Quoting** previews the selected text and tells you when its paragraph goes along too. Use **Remove quote** (×) to leave both out without changing the selection. A new selection brings the preview back.
+
 Chats are stored in `<project>/construct/<chat>.json` (transcript + the agent's session id) and resumed with ACP `session/resume` after a restart. A chat's title is the writer's name for it (renamed from the Chats list), else the one Claude Code gives the session (`session_info_update`), else the first message's opening. Under the header, one line holds the model/effort pickers (behind a popover) and how full the agent's context is (ACP `usage_update`, kept in the chat file since a resume doesn't resend it) with a Compact button (and palette command) that sends Claude Code's `/compact` as the whole prompt; pen advertises the `session.compaction` client capability, so compactions, automatic or not, arrive as `compaction_update`s and show in the log with their summary.
 
 ## pi
 
 The agent can also be pi (`AGENTS.pi`, offered only when `pi` runs on the server, `PEN_PI` names it), through the off-the-shelf `pi-acp` (run with `npx`). pi-acp ignores ACP's MCP servers and can't pass pi flags, so it runs `scripts/pi-construct` (`PI_ACP_PI_COMMAND`), which adds pen's lockdown (no skills, prompt templates or AGENTS.md; pen's system prompt from `PEN_SYSTEM_PROMPT`; `--tools` allowing only pen's tools, or `--no-tools` for one-off runs) and loads the off-the-shelf `pi-mcp-adapter` extension (a pen dependency) with a `--mcp-config` file written in the agent's folder (bearer token from `PEN_MCP_TOKEN`); its tools are named `mcp__pen_<tool>` (`penToolName` also takes pi 1.0's `mcp__pen__<tool>`). The writer's own pi extensions still load: self-hosted model providers live there. A chat stays on the agent it was started on (stored in the chat file) and switching chats switches the process; pi chats come back after a restart with `session/load`, whose replay is ignored, and pi-acp's hello and extension notices (sent as message text) are dropped. pi-acp runs `/compact` itself (pi's own compaction) but answers with a plain message ("Compaction completed." and the summary) rather than `compaction_update`s, so a pi compaction shows as a message in the log, not as a compaction.
+
+### ChatGPT subscription
+
+With pi installed, **Settings → Construct → Codex OAuth access token** accepts the `access_token` from a ChatGPT Codex login, not an API key, refresh token or whole credentials file. Use HTTPS or localhost and restrict access to pen: everyone using the library can use the subscription. Pick an `openai-codex` GPT model in a new chat. The displayed expiry comes from the token; only OpenAI can confirm access. Replace expired tokens manually, or use pi’s own login on the server for automatic renewal.
+
+The token is stored in `PEN_CACHE_DIR` (owner-only file, lost on cache cleanup), not in exported model settings or pi’s login. Removing it restores pi’s own configuration for new processes. Already running chats can retain the old token until stopped.
 
 ## Models
 

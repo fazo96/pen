@@ -5,6 +5,9 @@
 # AGENTS.md; pen's system prompt; and only pen's tools, from pi-mcp-adapter,
 # or none at all for one-off runs.
 set -- --no-skills --no-prompt-templates --no-context-files --system-prompt "$PEN_SYSTEM_PROMPT" "$@"
+if [ -f "$PEN_CODEX_FILE" ]; then
+  set -- -e "$(dirname "$0")/pi-codex.mjs" "$@"
+fi
 if [ -n "$PEN_PI_TOOLS" ]; then
   exec "${PEN_PI:-pi}" -e "$PEN_PI_EXTENSION" --mcp-config "$PEN_PI_MCP_CONFIG" --tools "$PEN_PI_TOOLS" "$@"
 fi

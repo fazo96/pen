@@ -1,7 +1,7 @@
 "use client";
 
-import type { Fragment } from "@tiptap/pm/model";
-import { useEditor } from "@tiptap/react";
+import { type Fragment, Slice } from "@tiptap/pm/model";
+import { type Editor, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Typography from "@tiptap/extension-typography";
 import { Placeholder } from "@tiptap/extensions";
@@ -47,7 +47,7 @@ export function usePenEditor(
   const pasted = useRef(onPaste);
   pasted.current = onPaste;
 
-  return useEditor({
+  const editor: Editor | null = useEditor({
     immediatelyRender: false,
     extensions: [
       StarterKit.configure({
@@ -102,13 +102,26 @@ export function usePenEditor(
         class: isEntry ? "prose is-notes" : "prose",
         "aria-label": isEntry ? "Codex entry" : "Manuscript",
       },
-      // Counted for the writing stats, where pasted words aren't writing; the paste itself goes ahead.
-      handlePaste: (_view, _event, slice) => {
+      handlePaste: (view, event, slice) => {
         const text = textOf(slice.content);
         const moved = lastCut !== null && wordsOf(text) === lastCut;
         if (moved) lastCut = null; // pasting it again copies it
         pasted.current?.(wordCount(text), moved);
-        return false;
+
+        const data = event.clipboardData;
+        const { $from } = view.state.selection;
+        if (!editor?.markdown || !data || data.types.includes("text/html") || $from.parent.type.spec.code) return false;
+        const plain = data.getData("text/plain");
+        if (!plain.trim()) return false;
+        const { content } = view.state.schema.nodeFromJSON(editor.markdown.parse(plain));
+        if (!content.size) return false;
+
+        // Only prose should join the surrounding sentence. Opening a heading
+        // would discard its level and merge its text into the current paragraph.
+        const open = (name?: string) => ($from.parent.isTextblock && name === "paragraph" ? 1 : 0);
+        const parsed = new Slice(content, open(content.firstChild?.type.name), open(content.lastChild?.type.name));
+        view.dispatch(view.state.tr.replaceSelection(parsed).scrollIntoView().setMeta("paste", true).setMeta("uiEvent", "paste"));
+        return true;
       },
       handleDOMEvents: {
         cut: (view) => {
@@ -125,4 +138,5 @@ export function usePenEditor(
       if (transaction.docChanged) changed.current();
     },
   });
+  return editor;
 }

@@ -21,6 +21,47 @@ async function selectWord(page: Page, word: string) {
   }, word);
 }
 
+test("Construct previews the quote and can omit it and its paragraph", async ({ page, request }) => {
+  const id = await makeBook(request, uniqueId("quote"), "The kestrel circled.");
+  await openBook(page, id);
+  await selectWord(page, "kestrel");
+  await page.getByRole("button", { name: "Construct", exact: true }).click();
+  const preview = construct(page).locator(".construct-pending");
+  await expect(preview).toContainText("kestrel");
+  await preview.getByRole("button", { name: "Remove quote" }).click();
+  await input(page).fill("Hello");
+  await page.keyboard.press("Enter");
+  await expect(replies(page).last()).toContainText("Hello");
+  await expect(replies(page).last()).not.toContainText("kestrel");
+  await expect(preview).toHaveCount(0);
+  await selectWord(page, "circled");
+  await expect(preview).toContainText("circled");
+  await input(page).fill("Explain");
+  await page.keyboard.press("Enter");
+  await expect(construct(page).locator(".construct-quote")).toHaveText("circled");
+});
+
+test("Codex settings keep the access token write-only", async ({ page, request }) => {
+  test.skip(!process.env.PEN_E2E_PI || !!process.env.PEN_E2E_URL, "Requires the scratch pi fixture");
+  await page.goto("/settings");
+  const field = page.getByLabel("Codex OAuth access token");
+  const save = page.getByRole("button", { name: "Save token" });
+  await field.fill("not-a-token");
+  await save.click();
+  await expect(page.getByText("Enter an unexpired Codex OAuth access token.")).toBeVisible();
+  const exp = 4102444800;
+  const payload = JSON.stringify({ exp, "https://api.openai.com/auth": { chatgpt_account_id: "fixture" } });
+  await field.fill(`e30.${Buffer.from(payload).toString("base64url")}.fixture`);
+  await save.click();
+  await expect(page.getByText(/Token saved/)).toBeVisible();
+  await expect(field).toHaveValue("");
+  const endpoint = "/api/construct/codex";
+  expect(await (await request.get(endpoint)).json()).toEqual({ expires: exp * 1000 });
+  await page.getByRole("button", { name: "Remove token" }).click();
+  await expect(page.getByText("No token saved in pen.")).toBeVisible();
+  expect(await (await request.get(endpoint)).json()).toEqual({ expires: null });
+});
+
 test("a chat: send, compact, new chat", async ({ page, request }) => {
   const id = await makeBook(request, uniqueId("chat"));
   await openBook(page, id);

@@ -67,6 +67,58 @@ function Off({ switchedOff }: { switchedOff: boolean }) {
   );
 }
 
+const codexUrl = "/api/construct/codex";
+type TokenStatus = { expires: number | null };
+
+function CodexToken({ refresh }: { refresh: () => void }) {
+  const [status, setStatus] = useState<TokenStatus>();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    api<TokenStatus>(codexUrl).then(setStatus, () => setError("Couldn’t check the Codex token."));
+  }, []);
+
+  async function update(input?: HTMLInputElement) {
+    setBusy(true);
+    setError("");
+    try {
+      setStatus(await api<TokenStatus>(codexUrl, input ? { method: "PUT", json: { token: input.value.trim() } } : { method: "DELETE" }));
+      if (input) input.value = "";
+      refresh();
+    } catch (e) {
+      setError(e instanceof ApiError && e.status === 400 ? e.message : "Couldn’t update the Codex token.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={(e) => {
+      e.preventDefault();
+      void update(e.currentTarget.elements.namedItem("token") as HTMLInputElement);
+    }}>
+      <label className="field book-settings-field">
+        <span className="label">Codex OAuth access token</span>
+        <input type="password" name="token" autoComplete="off" required disabled={busy || !status} />
+      </label>
+      <p className="settings-hint">
+        Use your ChatGPT subscription with pi’s openai-codex models. Paste only the access token, not a refresh token or API key.
+        Saved on this server for everyone using this library. Start a new chat after changes.
+      </p>
+      <p className="settings-hint" role="status">
+        {error || (status?.expires
+          ? `${status.expires > Date.now() ? "Token saved. Replace by" : "Token expired"} ${new Date(status.expires).toLocaleString()}.`
+          : status && "No token saved in pen.")}
+      </p>
+      <div className="settings-actions">
+        <button className="btn" type="submit" disabled={busy || !status}>Save token</button>
+        {status?.expires && <button className="btn btn-quiet" type="button" disabled={busy} onClick={() => void update()}>Remove token</button>}
+      </div>
+    </form>
+  );
+}
+
 /** Which model Construct uses for chats, transcriptions and the look-up buttons (the whole library). */
 function Models({ found }: { found: string[] }) {
   const [settings, setSettings] = useState<ModelSettings | null>(null);
@@ -99,6 +151,7 @@ function Models({ found }: { found: string[] }) {
         Construct runs on Claude Code, or on pi with the models set up in pi (self-hosted ones included). Found on this
         server: {found.join(" and ")}. These defaults are shared by every book.
       </p>
+      {found.includes("pi") && <CodexToken refresh={refresh} />}
       {!agents && !listError && <p className="settings-hint">Asking the agents for their models…</p>}
       {listError && <p className="settings-hint">{listError}</p>}
       {failed.map((a) => (

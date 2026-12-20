@@ -529,6 +529,22 @@
   }
 }
 
+.construct-pending {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 12px 6px;
+  padding-left: 10px;
+  border-left: 2px solid var(--accent);
+  font-size: 13px;
+}
+.construct-pending q {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .construct-input {
   display: flex;
   align-items: flex-end;

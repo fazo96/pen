@@ -1,5 +1,6 @@
 "use client";
 
+import { type Editor, useEditorState } from "@tiptap/react";
 import { useEffect, useEffectEvent, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { type Citation, parseCitation } from "@/lib/cite";
 import { entryHref } from "@/lib/entryRef";
@@ -22,6 +23,7 @@ type Props = {
   open: boolean;
   onClose: () => void;
   /** Where the writer is and what they've selected, sent along with each message. */
+  editor: Editor | null;
   getContext: () => PromptContext;
   /** Save the open document first, so Construct reads the latest words. */
   beforeSend: () => Promise<void>;
@@ -65,6 +67,7 @@ export default function Construct({
   projectId,
   open,
   onClose,
+  editor,
   getContext,
   beforeSend,
   onCodexChange,
@@ -102,13 +105,24 @@ export default function Construct({
     if (el && stick.current) el.scrollTop = el.scrollHeight;
   }, [c.items]);
 
+  const selection = useEditorState({
+    editor,
+    selector: ({ editor }) => editor && !editor.state.selection.empty ? editor.state.selection : null,
+    equalityFn: Object.is,
+  });
+  const [dismissed, setDismissed] = useState<typeof selection>(null);
+  const pending = getContext();
+  if (!selection || selection === dismissed) {
+    delete pending.selection;
+    delete pending.paragraph;
+  }
+
   const send = async () => {
     const text = draft.trim();
     if (!text || busy) return;
     setSending(true);
-    const context = getContext();
     await beforeSend();
-    const ok = await c.send(text, context);
+    const ok = await c.send(text, pending);
     setSending(false);
     if (ok) {
       setDraft("");
@@ -352,6 +366,15 @@ export default function Construct({
           </p>
         )}
 
+        {pending.selection && (
+          <div className="construct-pending">
+            <span>Quoting{pending.paragraph && pending.paragraph.trim() !== pending.selection ? " with paragraph" : ""}:</span>
+            <q>{pending.selection}</q>
+            <button type="button" className="icon-btn" aria-label="Remove quote" onClick={() => setDismissed(selection)}>
+              <IconClose />
+            </button>
+          </div>
+        )}
         <form
           className="construct-input"
           onSubmit={(e) => {

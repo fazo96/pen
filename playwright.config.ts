@@ -53,7 +53,8 @@ export default defineConfig({
           STUB_MODE: "echo",
           ANTHROPIC_API_KEY: "e2e-stub",
           CLAUDE_CONFIG_DIR: path.join(library, "claude"),
-          PEN_PI: "pen-e2e-no-pi",
+          PEN_PI: process.env.PEN_E2E_PI ? process.execPath : "pen-e2e-no-pi",
+          PEN_CONSTRUCT_PI: `node ${path.resolve("tests/fixtures/stub-acp-agent.mjs")}`,
           // Cadence's dictionary: a few words, so nothing is downloaded.
           PEN_PRONUNCIATIONS: path.resolve("tests/fixtures/cmudict-mini.dict"),
         },
