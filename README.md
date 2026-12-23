@@ -81,7 +81,7 @@ Books are stored in `./data`. Point `PEN_DIR` elsewhere to keep them somewhere e
 | `PEN_CACHE_DIR` | `./cache` | Where pen keeps what it can make again: the dictionary (downloaded on the first look-up) and grammar results. Safe to delete |
 | `PEN_GRAMMAR_IDLE_MS` | 5 minutes | How long the grammar checker (about 450 MB) stays loaded after its last check |
 | `PEN_SESSION_GAP_MS` | 30 minutes | Quiet time after which the next save snapshots a new version |
-| `PEN_CONSTRUCT_CLAUDE` | `npx -y @agentclientprotocol/claude-agent-acp@0.84.0` | Command that launches Construct's agent |
+| `PEN_CONSTRUCT_CLAUDE` | `npx -y @agentclientprotocol/claude-agent-acp@0.119.1` | Command that launches Construct's agent |
 | `PEN_INTERNAL_URL` | `http://127.0.0.1:<port>` | Where the agent reaches pen's tool endpoint |
 | `PEN_CONSTRUCT_PI` | `npx -y pi-acp@0.0.34` | Command that launches Construct's pi agent |
 | `PEN_CLAUDE` | `claude` | Claude Code's command, looked for to turn AI features on |

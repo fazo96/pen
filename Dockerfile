@@ -22,7 +22,7 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1
 
 # Construct's agent, pinned to the version pen is tested with.
-RUN npm install -g @agentclientprotocol/claude-agent-acp@0.84.0 && npm cache clean --force
+RUN npm install -g @agentclientprotocol/claude-agent-acp@0.119.1 && npm cache clean --force
 
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static

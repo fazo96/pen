@@ -27,12 +27,13 @@
       lib.packagesFor =
         pkgs:
         let
-          claude-agent-acp = pkgs.callPackage ./nix/claude-agent-acp.nix { };
+          claude-code = pkgs.callPackage ./nix/claude-code.nix { };
+          claude-agent-acp = pkgs.callPackage ./nix/claude-agent-acp.nix { inherit claude-code; };
           pi-acp = pkgs.callPackage ./nix/pi-acp.nix { };
         in
         {
-          inherit claude-agent-acp pi-acp;
-          pen = pkgs.callPackage ./nix/package.nix { inherit claude-agent-acp pi-acp; };
+          inherit claude-code claude-agent-acp pi-acp;
+          pen = pkgs.callPackage ./nix/package.nix { inherit claude-code claude-agent-acp pi-acp; };
         };
 
       packages = nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (

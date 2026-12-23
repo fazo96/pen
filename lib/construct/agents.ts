@@ -50,7 +50,7 @@ const once = (find: () => boolean) => {
 export const AGENTS = {
   claude: {
     name: AGENT_NAMES.claude,
-    command: split(process.env.PEN_CONSTRUCT_CLAUDE ?? "npx -y @agentclientprotocol/claude-agent-acp@0.84.0"),
+    command: split(process.env.PEN_CONSTRUCT_CLAUDE ?? "npx -y @agentclientprotocol/claude-agent-acp@0.119.1"),
     mcp: "acp",
     available: once(() => claudeFound()),
     sessionMeta: ({ systemPrompt }, mcpName) => ({
